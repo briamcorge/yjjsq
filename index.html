@@ -174,7 +174,7 @@ body::before {
 .upload-zone {
   border: 2px dashed var(--border);
   border-radius: var(--radius);
-  padding: 14px 20px;
+  padding: 10px 14px;
   text-align: center;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -205,14 +205,15 @@ body::before {
   box-shadow: 0 0 0 4px rgba(16,185,129,0.10);
 }
 .upload-zone .icon-upload {
-  font-size: 24px;
-  margin-bottom: 4px;
+  font-size: 18px;
+  margin-bottom: 2px;
   opacity: 0.6;
   position: relative;
   z-index: 1;
 }
+.upload-zone .icon-upload svg { width: 22px; height: 22px; }
 .upload-zone .text {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
   margin-bottom: 2px;
   position: relative;
@@ -224,7 +225,7 @@ body::before {
   font-weight: 600;
 }
 .upload-zone .hint {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
   position: relative;
   z-index: 1;
@@ -831,7 +832,7 @@ body::before {
 @media (max-width: 640px) {
   .container { padding: 12px 12px 36px; }
   .header h1 { font-size: 22px; }
-  .upload-zone { padding: 12px 12px; }
+  .upload-zone { padding: 10px 12px; }
   .tenant-field-row { flex-direction: column; align-items: flex-start; gap: 8px; }
   .tenant-field-row .tenant-field[style*="margin-left:auto"] { margin-left: 0 !important; margin-top: 4px; }
   .results-grid { grid-template-columns: 1fr; }
@@ -1181,7 +1182,7 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.25</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.26</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
