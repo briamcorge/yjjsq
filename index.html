@@ -1181,7 +1181,7 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.23</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.24</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
@@ -3177,8 +3177,12 @@ async function generatePerfPlan(calcRecordId, state, monthlyDiff) {
     }
   }
   if (created || updated) {
-    showToast('业绩记录本已更新：新增 ' + created + ' 期' + (updated ? '，更新 ' + updated + ' 期待入' : ''), 'success');
     loadPerf();
+  }
+  if (state.firstQuarter && !state.originalEndDate) {
+    showToast('已生成首期（已入），但缺少原合同结束日期，未生成后续未入业绩；请取消首季度、填完整结束日期后再计算', 'warning');
+  } else if (created || updated) {
+    showToast('业绩记录本已更新：新增 ' + created + ' 期' + (updated ? '，更新 ' + updated + ' 期待入' : ''), 'success');
   }
 }
 
