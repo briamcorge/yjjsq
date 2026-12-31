@@ -999,6 +999,11 @@ body::before {
 .perf-add-breach { margin-top: 8px; }
 .perf-empty { text-align: center; color: var(--text-muted); font-size: 12px; padding: 12px; line-height: 1.6; }
 
+/* ===== TABS ===== */
+.tab-bar { display: flex; gap: 6px; margin: 0 0 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 4px; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); }
+.tab-btn { flex: 1; border: none; background: transparent; padding: 9px 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: background .15s, color .15s; }
+.tab-btn.active { background: var(--primary-gradient); color: #fff; box-shadow: 0 1px 3px rgba(79, 70, 229, .3); }
+
 /* ============================================================
    LOCK TOGGLE
    ============================================================ */
@@ -1165,11 +1170,19 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.20</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.21</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
   <div id="perfBanner" style="display:none;"></div>
+
+  <!-- 页签：业绩计算 / 业绩记录本 -->
+  <div class="tab-bar">
+    <button id="tabBtnCalc" class="tab-btn active" onclick="switchTab('calc')">业绩计算</button>
+    <button id="tabBtnLedger" class="tab-btn" onclick="switchTab('ledger')">业绩记录本</button>
+  </div>
+
+  <div id="tabCalc">
 
   <!-- Section: Upload -->
   <div class="section">
@@ -1216,7 +1229,16 @@ button:disabled {
 
   <!-- Section: Landlord Info -->
   <div class="section">
-    <div class="section-header">房东信息</div>
+    <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>房东信息</span>
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span id="lockLabel" style="font-size:11px;color:var(--text-muted);font-weight:400;">锁定</span>
+        <label class="lock-toggle" title="锁定后无法修改数据" style="margin:0;">
+          <input type="checkbox" id="lockToggle" onchange="toggleLock()">
+          <span class="lock-slider"></span>
+        </label>
+      </span>
+    </div>
     <div class="card" id="landlordCard">
       <div class="info-grid">
         <div class="info-row" style="flex-wrap:wrap;gap:4px 6px;align-items:center;">
@@ -1337,11 +1359,6 @@ button:disabled {
     <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;">
       <span>历史记录</span>
       <span style="display:flex;align-items:center;gap:8px;">
-        <label class="lock-toggle" title="锁定后无法修改数据">
-          <input type="checkbox" id="lockToggle" onchange="toggleLock()">
-          <span class="lock-slider"></span>
-        </label>
-        <span id="lockLabel" style="font-size:11px;color:var(--text-muted);">锁定</span>
         <span id="historyStatus" class="history-status"></span>
         <button id="btnLogout" class="btn btn-secondary btn-small" onclick="handleLogout()" title="退出当前账号">退出登录</button>
       </span>
@@ -1354,11 +1371,17 @@ button:disabled {
     </div>
   </div>
 
-  <!-- Section: Perf Ledger (业绩记录本) -->
+  </div><!-- /#tabCalc -->
+
+  <!-- 页签：业绩记录本 -->
+  <div id="tabLedger" style="display:none;">
   <div class="section" id="perfSection">
     <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;">
       <span>业绩记录本</span>
-      <span id="perfSummary" style="font-size:11px;color:var(--text-muted);font-weight:400;"></span>
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span id="perfSummary" style="font-size:11px;color:var(--text-muted);font-weight:400;"></span>
+        <button id="btnLogout2" class="btn btn-secondary btn-small" onclick="handleLogout()" title="退出当前账号">退出登录</button>
+      </span>
     </div>
     <div class="card">
       <div class="perf-toolbar">
@@ -1375,6 +1398,7 @@ button:disabled {
       </div>
     </div>
   </div>
+  </div><!-- /#tabLedger -->
 
 </div>
 
@@ -2996,6 +3020,20 @@ async function deleteRecord(id) {
 let perfEntries = [];
 let perfSearch = '';
 let perfFilter = 'all';
+
+// 顶部页签切换：业绩计算 / 业绩记录本
+function switchTab(name) {
+  const tab = name === 'ledger' ? 'ledger' : 'calc';
+  const calcEl = document.getElementById('tabCalc');
+  const ledgerEl = document.getElementById('tabLedger');
+  if (calcEl) calcEl.style.display = tab === 'calc' ? '' : 'none';
+  if (ledgerEl) ledgerEl.style.display = tab === 'ledger' ? '' : 'none';
+  const bc = document.getElementById('tabBtnCalc');
+  const bl = document.getElementById('tabBtnLedger');
+  if (bc) bc.classList.toggle('active', tab === 'calc');
+  if (bl) bl.classList.toggle('active', tab === 'ledger');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function perfToday() {
   const d = new Date();
