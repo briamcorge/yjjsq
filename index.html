@@ -974,8 +974,10 @@ body::before {
 }
 .perf-toolbar input { flex: 1; min-width: 110px; }
 .perf-group { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fff; }
-.perf-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-.perf-group-title { font-weight: 700; font-size: 14px; color: var(--primary); }
+.perf-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; user-select: none; padding: 2px 0; }
+.perf-group-head:hover .perf-group-title { text-decoration: underline; }
+.perf-group-title { font-weight: 700; font-size: 14px; color: var(--primary); display: flex; align-items: center; gap: 4px; }
+.perf-group-arrow { display: inline-block; width: 12px; color: var(--text-muted); font-size: 10px; }
 .perf-group-stats { font-size: 11px; color: var(--text-muted); }
 .perf-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--border); font-size: 12px; }
 .perf-item-main { flex: 1; min-width: 0; }
@@ -1170,7 +1172,7 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.21</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.22</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
@@ -3020,6 +3022,17 @@ async function deleteRecord(id) {
 let perfEntries = [];
 let perfSearch = '';
 let perfFilter = 'all';
+let perfExpanded = new Set(); // 已点开的房源编号（默认收起，点开房源编号才看明细）
+
+// 点击房源编号：展开/收起该台账号的业绩明细
+function togglePerfGroup(headerEl) {
+  const group = headerEl ? headerEl.closest('.perf-group') : null;
+  if (!group) return;
+  const key = group.getAttribute('data-prop') || '';
+  if (perfExpanded.has(key)) perfExpanded.delete(key);
+  else perfExpanded.add(key);
+  renderPerf();
+}
 
 // 顶部页签切换：业绩计算 / 业绩记录本
 function switchTab(name) {
@@ -3301,9 +3314,14 @@ function renderPerf() {
       else totalPending += Number(e.amount) || 0;
       if (st === 'overdue') nOverdue++;
     });
+    const isOpen = perfExpanded.has(key);
+    const pendingRows = rows.filter(e => !e.entry_date).length;
     html += '<div class="perf-group" data-prop="' + escHtml(key) + '">' +
-      '<div class="perf-group-head"><span class="perf-group-title">' + escHtml(key || '未填台账号') + '</span>' +
-      '<span class="perf-group-stats">已入 ' + fmtAmount(totalEntered) + ' ｜ 未入 ' + fmtAmount(totalPending) + (nOverdue ? ' ｜ <span style="color:var(--danger);font-weight:600;">应入未入 ' + nOverdue + '</span>' : '') + '</span></div>';
+      '<div class="perf-group-head" onclick="togglePerfGroup(this)">' +
+        '<span class="perf-group-title"><span class="perf-group-arrow">' + (isOpen ? '▼' : '▶') + '</span>' + escHtml(key || '未填台账号') + ' <span style="font-weight:400;font-size:11px;color:var(--text-muted);">共 ' + rows.length + ' 笔' + (pendingRows ? ' · 未入 ' + pendingRows + ' 笔' : '') + '</span></span>' +
+        '<span class="perf-group-stats">已入 ' + fmtAmount(totalEntered) + ' ｜ 未入 ' + fmtAmount(totalPending) + (nOverdue ? ' ｜ <span style="color:var(--danger);font-weight:600;">应入未入 ' + nOverdue + '</span>' : '') + '</span>' +
+      '</div>';
+    if (!isOpen) { html += '</div>'; return; }
     rows.forEach(e => {
       const st = perfStatus(e);
       let badge = '';
