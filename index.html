@@ -1181,7 +1181,7 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.24</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.25</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
@@ -2910,7 +2910,7 @@ function searchHistory() {
 async function loadHistory() {
   if (!currentUser) return; // 未登录不加载
   const listEl = document.getElementById('historyList');
-  const limit = historyShowAll ? 100 : 10;
+  const limit = historyShowAll ? 100 : 5;
   let query = sb.from('calc_records').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(limit);
   if (historyKeyword) {
     query = query.ilike('property_id', '%' + historyKeyword + '%');
@@ -2939,8 +2939,8 @@ async function loadHistory() {
       '<button class="history-del" onclick="event.stopPropagation();deleteRecord(\'' + r.id + '\')" title="删除">×</button>' +
     '</div>';
   }).join('');
-  // Add show more toggle if there are 10+ records (search 时也提供，避免搜索结果被截断在10条)
-  if (data.length >= 10) {
+  // Add show more toggle if there are 5+ records (默认只显示最近 5 条，搜索时同样提供)
+  if (data.length >= 5) {
     listEl.innerHTML += '<div style="text-align:center;padding:8px;"><button id="historyShowAllBtn" class="btn btn-small" onclick="toggleHistoryShowAll()" style="padding:4px 16px;border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:4px;cursor:pointer;font-size:12px;">' + (historyShowAll ? '收起' : '显示更多') + '</button></div>';
   }
 }
