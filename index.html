@@ -959,6 +959,46 @@ body::before {
 .history-status.ok { color: var(--success); }
 .history-status.err { color: var(--danger); }
 
+/* ===== PERF LEDGER (业绩记录本) ===== */
+.perf-banner {
+  background: var(--danger-light); border: 1px solid #FECACA; color: #991B1B;
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.6;
+}
+.perf-banner strong { display: block; margin-bottom: 4px; font-size: 13px; }
+.perf-banner .perf-banner-item { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; flex-wrap: wrap; }
+.perf-banner .perf-banner-item span:last-child { white-space: nowrap; }
+.perf-toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.perf-toolbar input, .perf-toolbar select {
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 12px; outline: none; background: #fff; color: var(--text-primary);
+}
+.perf-toolbar input { flex: 1; min-width: 110px; }
+.perf-group { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fff; }
+.perf-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.perf-group-title { font-weight: 700; font-size: 14px; color: var(--primary); }
+.perf-group-stats { font-size: 11px; color: var(--text-muted); }
+.perf-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--border); font-size: 12px; }
+.perf-item-main { flex: 1; min-width: 0; }
+.perf-item-title { font-weight: 600; color: var(--text-primary); line-height: 1.5; }
+.perf-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; font-size: 11px; color: var(--text-secondary); }
+.perf-date { border: 1px solid var(--border); border-radius: 4px; padding: 2px 4px; font-size: 11px; background: #fff; color: var(--text-primary); max-width: 118px; }
+.perf-amount { font-weight: 700; white-space: nowrap; font-size: 13px; }
+.perf-amount.pos { color: var(--success); }
+.perf-amount.neg { color: var(--danger); }
+.perf-badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.perf-badge.entered { background: var(--success-light); color: #065F46; }
+.perf-badge.pending { background: #FEF3C7; color: #92400E; }
+.perf-badge.overdue { background: var(--danger-light); color: #B91C1C; }
+.perf-act-btn { border: 1px solid var(--border); background: #fff; color: var(--primary); border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+.perf-act-btn:hover { background: var(--primary-light); }
+.perf-del { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 0 4px; line-height: 1; }
+.perf-del:hover { color: var(--danger); }
+.perf-breach-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; }
+.perf-breach-form input, .perf-breach-form select { padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; outline: none; background: #fff; }
+.perf-breach-form input[type="number"] { width: 88px; }
+.perf-add-breach { margin-top: 8px; }
+.perf-empty { text-align: center; color: var(--text-muted); font-size: 12px; padding: 12px; line-height: 1.6; }
+
 /* ============================================================
    LOCK TOGGLE
    ============================================================ */
@@ -1125,8 +1165,11 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.19</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.20</span></h1>
   </div>
+
+  <!-- 业绩入账提醒横幅 -->
+  <div id="perfBanner" style="display:none;"></div>
 
   <!-- Section: Upload -->
   <div class="section">
@@ -1307,6 +1350,28 @@ button:disabled {
       <input type="text" id="historySearch" placeholder="搜索房源编号..." oninput="searchHistory()" style="width:100%;margin-bottom:8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;outline:none;">
       <div id="historyList" class="history-list">
         <div class="history-empty">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section: Perf Ledger (业绩记录本) -->
+  <div class="section" id="perfSection">
+    <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>业绩记录本</span>
+      <span id="perfSummary" style="font-size:11px;color:var(--text-muted);font-weight:400;"></span>
+    </div>
+    <div class="card">
+      <div class="perf-toolbar">
+        <input type="text" id="perfSearch" placeholder="搜索台账号（房源编号）..." oninput="searchPerf()">
+        <select id="perfFilter" onchange="searchPerf()">
+          <option value="all">全部</option>
+          <option value="pending">未入业绩</option>
+          <option value="overdue">逾期未入</option>
+          <option value="entered">已入业绩</option>
+        </select>
+      </div>
+      <div id="perfList">
+        <div class="perf-empty">加载中...</div>
       </div>
     </div>
   </div>
@@ -2630,6 +2695,7 @@ function initAppOnce() {
   appInitialized = true;
   initAppUI();
   loadHistory();
+  loadPerf();
 }
 
 // 唯一的会话处理入口（幂等）：登录成功 / 会话恢复 / 账号切换都走这里
@@ -2644,6 +2710,7 @@ function handleSession(session) {
       // 换了账号：清掉缓存签名并重新加载该账号的历史记录
       lastSavedSignature = null;
       loadHistory();
+      loadPerf();
     }
   } else {
     currentUser = null;
@@ -2713,6 +2780,14 @@ sb.auth.onAuthStateChange((event, session) => {
       if (searchEl) searchEl.value = '';
       const listEl = document.getElementById('historyList');
       if (listEl) listEl.innerHTML = '<div class="history-empty">请登录后查看</div>';
+      perfEntries = [];
+      perfSearch = '';
+      perfFilter = 'all';
+      const ps = document.getElementById('perfSearch');
+      if (ps) ps.value = '';
+      const pf = document.getElementById('perfFilter');
+      if (pf) pf.value = 'all';
+      loadPerf();
       showLoginOverlay();
     }, 0);
     return;
@@ -2764,12 +2839,12 @@ async function saveCalcRecord() {
   const tenantTotalRent = tenants.reduce((sum, t) => sum + (t.includeInDiff !== false ? t.rent : 0), 0);
   const monthlyDiff = tenantTotalRent - landlordRent;
 
-  const { error } = await sb.from('calc_records').insert({
+  const { data: inserted, error } = await sb.from('calc_records').insert({
     user_id: currentUser.id,
     property_id: propertyId, detail, income, expense, profit,
     state_json: JSON.stringify(state),
     monthly_diff: monthlyDiff
-  });
+  }).select('id').single();
   if (error) {
     console.error('Save failed:', error);
     document.getElementById('historyStatus').className = 'history-status err';
@@ -2779,6 +2854,7 @@ async function saveCalcRecord() {
     document.getElementById('historyStatus').className = 'history-status ok';
     document.getElementById('historyStatus').textContent = '已保存';
     loadHistory();
+    if (inserted && inserted.id) generatePerfPlan(inserted.id, state, monthlyDiff);
   }
 }
 
@@ -2909,6 +2985,376 @@ async function deleteRecord(id) {
   if (!confirm('确定删除这条记录？')) return;
   const { error } = await sb.from('calc_records').delete().eq('id', id).eq('user_id', currentUser.id);
   if (!error) loadHistory();
+}
+
+// ========== 业绩记录本 PERF LEDGER ==========
+// 数据表 perf_entries：一行 = 一笔应入业绩（周期 / 违约正 / 违约负）
+// 周期规则：以合同一起租日为锚点，每 3 个自然月一期；
+//   第 1 期 = 起租日 ~ +3 个月，保存计算时直接算「已入」（入账日=当天）
+//   第 2 期起：应入日期 = 该期起始日往前推 1 个月（季付提前一月缴费），可手动改
+//   每期金额 = 月差价 / 30 × 该期 30/360 天数（整季即月差价 × 3）
+let perfEntries = [];
+let perfSearch = '';
+let perfFilter = 'all';
+
+function perfToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function perfParseDate(s) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s || '');
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function perfAddMonths(s, n) {
+  const [y, mo, d] = s.split('-').map(Number);
+  const total = y * 12 + (mo - 1) + n;
+  const ny = Math.floor(total / 12);
+  const nm = total - ny * 12 + 1;
+  const last = new Date(ny, nm, 0).getDate();
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
+function perfAddDays(s, n) {
+  const dt = perfParseDate(s);
+  dt.setDate(dt.getDate() + n);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function perfDaysBetween(later, earlier) {
+  const a = perfParseDate(later), b = perfParseDate(earlier);
+  if (!a || !b) return 0;
+  return Math.round((a - b) / 86400000);
+}
+
+function fmtAmount(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return Math.abs(v % 1) > 0.001 ? v.toFixed(2) : String(v);
+}
+
+// 生成一套房的周期业绩计划（纯计算，不碰网络）
+function buildPerfPeriods(state, monthlyDiff) {
+  const start = state.startDate1 || '';
+  if (!perfParseDate(start)) return { error: '缺少合同一起租日期' };
+  // 周期终点与计算器「业主租期」口径一致：有合同二算到合同二结束，否则合同一结束；
+  // 注意 state.endDate1 在勾选「首季度」时已被改成首季度结束日，此时合同一原始结束日存在 originalEndDate
+  let end = '';
+  if (state.contract2Visible && perfParseDate(state.endDate2)) end = state.endDate2;
+  else if (state.firstQuarter && perfParseDate(state.originalEndDate)) end = state.originalEndDate;
+  else if (perfParseDate(state.endDate1)) end = state.endDate1;
+  if (!end) end = perfAddDays(perfAddMonths(start, 3), -1);
+  if (end < start) return { error: '合同结束日期早于起租日期' };
+
+  const diff = Number(monthlyDiff) || 0;
+  const periods = [];
+  let ps = start;
+  for (let i = 0; i < 200; i++) {
+    if (ps > end) break;
+    const next = perfAddMonths(start, 3 * (i + 1));
+    let pe = perfAddDays(next, -1);
+    if (pe > end) pe = end;
+    const days = days360(perfParseDate(ps), perfParseDate(pe));
+    periods.push({
+      period_start: ps,
+      period_end: pe,
+      due_date: i === 0 ? ps : perfAddMonths(ps, -1),
+      amount: Math.round((diff / 30) * days * 100) / 100,
+      first: i === 0
+    });
+    if (pe >= end) break;
+    ps = next;
+  }
+  return { periods };
+}
+
+// 计算保存后：按计划生成/更新该台账号的周期业绩。已入业绩的期数不动；已手动改过的应入日期不覆盖
+async function generatePerfPlan(calcRecordId, state, monthlyDiff) {
+  if (!currentUser) return;
+  const propertyId = (state.propertyId || '').trim();
+  if (!propertyId) {
+    showToast('已保存，但未填台账号，未生成业绩周期', 'info');
+    return;
+  }
+  const plan = buildPerfPeriods(state, monthlyDiff);
+  if (plan.error) {
+    showToast('已保存，但未生成业绩周期：' + plan.error, 'warning');
+    return;
+  }
+  const periods = plan.periods || [];
+  if (!periods.length) return;
+
+  const { data: existing, error: exErr } = await sb.from('perf_entries')
+    .select('*').eq('user_id', currentUser.id).eq('property_id', propertyId).eq('kind', 'period');
+  if (exErr) {
+    console.error('load perf entries failed:', exErr);
+    showToast('读取业绩记录本失败，未生成周期', 'error');
+    return;
+  }
+  const byStart = {};
+  (existing || []).forEach(e => { byStart[e.period_start] = e; });
+
+  const today = perfToday();
+  let created = 0, updated = 0;
+  for (const p of periods) {
+    const ex = byStart[p.period_start];
+    if (ex) {
+      if (ex.entry_date) continue; // 已入业绩的期数不再改动
+      const patch = { amount: p.amount, period_end: p.period_end, calc_record_id: calcRecordId };
+      if (!ex.due_date_manual) patch.due_date = p.due_date;
+      const { error } = await sb.from('perf_entries').update(patch).eq('id', ex.id).eq('user_id', currentUser.id);
+      if (error) console.error('update perf entry failed:', error); else updated++;
+    } else {
+      const row = {
+        user_id: currentUser.id, property_id: propertyId, calc_record_id: calcRecordId,
+        kind: 'period', period_start: p.period_start, period_end: p.period_end,
+        amount: p.amount, due_date: p.due_date, due_date_manual: false,
+        entry_date: p.first ? today : null, note: ''
+      };
+      const { error } = await sb.from('perf_entries').insert(row);
+      if (error) console.error('insert perf entry failed:', error); else created++;
+    }
+  }
+  if (created || updated) {
+    showToast('业绩记录本已更新：新增 ' + created + ' 期' + (updated ? '，更新 ' + updated + ' 期待入' : ''), 'success');
+    loadPerf();
+  }
+}
+
+async function fetchPerfEntries() {
+  const all = [];
+  const pageSize = 1000;
+  for (let from = 0; from < 50000; from += pageSize) {
+    const { data, error } = await sb.from('perf_entries').select('*')
+      .eq('user_id', currentUser.id).order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return all;
+}
+
+function perfStatus(e) {
+  if (e.entry_date) return 'entered';
+  if (e.due_date && e.due_date <= perfToday()) return 'overdue';
+  return 'pending';
+}
+
+function perfEntryLabel(e) {
+  if (e.kind === 'breach_pos') return '违约业绩';
+  if (e.kind === 'breach_neg') return '违约负业绩';
+  return '周期 ' + (e.period_start || '') + ' ~ ' + (e.period_end || '');
+}
+
+function perfAmountHtml(n) {
+  const v = Number(n) || 0;
+  return '<span class="perf-amount ' + (v < 0 ? 'neg' : 'pos') + '">' + (v > 0 ? '+' : '') + fmtAmount(v) + '</span>';
+}
+
+function searchPerf() {
+  const s = document.getElementById('perfSearch');
+  const f = document.getElementById('perfFilter');
+  perfSearch = s ? s.value.trim() : '';
+  perfFilter = f ? f.value : 'all';
+  renderPerf();
+}
+
+async function loadPerf() {
+  if (!currentUser) {
+    perfEntries = [];
+    const listEl = document.getElementById('perfList');
+    if (listEl) listEl.innerHTML = '<div class="perf-empty">请登录后查看</div>';
+    const banner = document.getElementById('perfBanner');
+    if (banner) { banner.innerHTML = ''; banner.style.display = 'none'; }
+    const summary = document.getElementById('perfSummary');
+    if (summary) summary.textContent = '';
+    return;
+  }
+  try {
+    perfEntries = await fetchPerfEntries();
+  } catch (err) {
+    console.error('loadPerf failed:', err);
+    perfEntries = [];
+    document.getElementById('perfList').innerHTML = '<div class="perf-empty">加载失败</div>';
+    return;
+  }
+  renderPerf();
+}
+
+function renderPerf() {
+  const listEl = document.getElementById('perfList');
+  const bannerEl = document.getElementById('perfBanner');
+  const summaryEl = document.getElementById('perfSummary');
+  if (!listEl) return;
+
+  const today = perfToday();
+  const dueNow = perfEntries
+    .filter(e => !e.entry_date && e.due_date && e.due_date <= today)
+    .sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
+
+  // 顶部提醒横幅：已到应入日期但未入业绩
+  if (bannerEl) {
+    if (dueNow.length) {
+      bannerEl.style.display = '';
+      let bh = '<strong>⚠️ 已到应入日期但未入业绩：' + dueNow.length + ' 笔</strong>';
+      dueNow.slice(0, 12).forEach(e => {
+        const late = perfDaysBetween(today, e.due_date);
+        bh += '<div class="perf-banner-item"><span>' + escHtml(e.property_id || '未填台账号') + ' · ' + escHtml(perfEntryLabel(e)) + '</span><span>' + fmtAmount(e.amount) + ' ｜ 应入 ' + e.due_date + (late > 0 ? '（逾期 ' + late + ' 天）' : '') + '</span></div>';
+      });
+      if (dueNow.length > 12) bh += '<div style="margin-top:2px;">……另有 ' + (dueNow.length - 12) + ' 笔，请到业绩记录本查看</div>';
+      bannerEl.innerHTML = bh;
+    } else {
+      bannerEl.innerHTML = '';
+      bannerEl.style.display = 'none';
+    }
+  }
+
+  // 筛选
+  const kw = (perfSearch || '').toLowerCase();
+  const filtered = perfEntries.filter(e => {
+    if (kw && !String(e.property_id || '').toLowerCase().includes(kw)) return false;
+    const st = perfStatus(e);
+    if (perfFilter === 'pending' && st === 'entered') return false;
+    if (perfFilter === 'entered' && st !== 'entered') return false;
+    if (perfFilter === 'overdue' && st !== 'overdue') return false;
+    return true;
+  });
+
+  const enteredCount = perfEntries.filter(e => e.entry_date).length;
+  if (summaryEl) summaryEl.textContent = perfEntries.length
+    ? ('共 ' + perfEntries.length + ' 笔 · 已入 ' + enteredCount + ' · 未入 ' + (perfEntries.length - enteredCount) + ' · 应入未入 ' + dueNow.length)
+    : '';
+
+  if (!perfEntries.length) {
+    listEl.innerHTML = '<div class="perf-empty">还没有业绩记录。计算并保存一套房后，会自动按季度生成业绩计划（首期直接算已入，第二期起每季度提前 1 个月提醒）</div>';
+    return;
+  }
+  if (!filtered.length) {
+    listEl.innerHTML = '<div class="perf-empty">' + ((perfSearch || perfFilter !== 'all') ? '没有符合条件的记录' : '暂无记录') + '</div>';
+    return;
+  }
+
+  // 按台账号（房源编号）分组
+  const groups = {};
+  filtered.forEach(e => {
+    const key = e.property_id || '';
+    (groups[key] = groups[key] || []).push(e);
+  });
+  const keys = Object.keys(groups).sort((a, b) => {
+    if (!a) return 1;
+    if (!b) return -1;
+    return a.localeCompare(b, 'zh-CN');
+  });
+
+  let html = '';
+  keys.forEach(key => {
+    const rows = groups[key].slice().sort((a, b) => {
+      const ad = a.due_date || a.period_start || '';
+      const bd = b.due_date || b.period_start || '';
+      if (ad !== bd) return ad.localeCompare(bd);
+      return (a.id || 0) - (b.id || 0);
+    });
+    let totalEntered = 0, totalPending = 0, nOverdue = 0;
+    rows.forEach(e => {
+      const st = perfStatus(e);
+      if (st === 'entered') totalEntered += Number(e.amount) || 0;
+      else totalPending += Number(e.amount) || 0;
+      if (st === 'overdue') nOverdue++;
+    });
+    html += '<div class="perf-group" data-prop="' + escHtml(key) + '">' +
+      '<div class="perf-group-head"><span class="perf-group-title">' + escHtml(key || '未填台账号') + '</span>' +
+      '<span class="perf-group-stats">已入 ' + fmtAmount(totalEntered) + ' ｜ 未入 ' + fmtAmount(totalPending) + (nOverdue ? ' ｜ <span style="color:var(--danger);font-weight:600;">应入未入 ' + nOverdue + '</span>' : '') + '</span></div>';
+    rows.forEach(e => {
+      const st = perfStatus(e);
+      let badge = '';
+      if (st === 'entered') badge = '<span class="perf-badge entered">已入 ' + escHtml(e.entry_date) + '</span>';
+      else if (st === 'overdue') badge = '<span class="perf-badge overdue">应入未入 ' + perfDaysBetween(today, e.due_date) + ' 天</span>';
+      else badge = '<span class="perf-badge pending">未入</span>';
+      const title = escHtml(perfEntryLabel(e)) + (e.note ? ' <span style="font-weight:400;color:var(--text-muted);">· ' + escHtml(e.note) + '</span>' : '');
+      html += '<div class="perf-item">' +
+        '<div class="perf-item-main">' +
+          '<div class="perf-item-title">' + title + ' ' + badge + '</div>' +
+          '<div class="perf-item-meta">' +
+            '<span>应入</span><input type="date" class="perf-date" value="' + escHtml(e.due_date || '') + '" onchange="setPerfDue(' + e.id + ', this.value)" title="应入日期（可手动修改）">' +
+            (e.entry_date
+              ? '<span>已入</span><input type="date" class="perf-date" value="' + escHtml(e.entry_date) + '" onchange="setPerfEntry(' + e.id + ', this.value)" title="入业绩日期">'
+              : '<span>入业绩</span><input type="date" class="perf-date" value="" onchange="setPerfEntry(' + e.id + ', this.value)" title="选择入业绩日期"><button class="perf-act-btn" onclick="setPerfEntryToday(' + e.id + ')">今天入</button>') +
+          '</div>' +
+        '</div>' +
+        perfAmountHtml(e.amount) +
+        '<button class="perf-del" onclick="deletePerfEntry(' + e.id + ')" title="删除">×</button>' +
+      '</div>';
+    });
+    html += '<button class="perf-act-btn perf-add-breach" onclick="toggleBreachForm(this)">＋ 添加违约业绩</button>' +
+      '<div class="perf-breach-form" style="display:none;">' +
+        '<select class="bf-kind"><option value="breach_pos">违约业绩（正）</option><option value="breach_neg">违约负业绩（负）</option></select>' +
+        '<input type="number" class="bf-amount" placeholder="金额" step="0.01">' +
+        '<span style="font-size:11px;color:var(--text-muted);">应入</span><input type="date" class="bf-due" value="' + today + '">' +
+        '<span style="font-size:11px;color:var(--text-muted);">入业绩</span><input type="date" class="bf-entry" value="' + today + '">' +
+        '<input type="text" class="bf-note" placeholder="备注" style="flex:1;min-width:100px;">' +
+        '<button class="perf-act-btn" onclick="saveBreachEntry(this)">保存</button>' +
+      '</div>' +
+    '</div>';
+  });
+  listEl.innerHTML = html;
+}
+
+async function setPerfEntry(id, val) {
+  if (!currentUser) return;
+  const { error } = await sb.from('perf_entries').update({ entry_date: val || null }).eq('id', id).eq('user_id', currentUser.id);
+  if (error) { console.error(error); showToast('保存失败', 'error'); return; }
+  await loadPerf();
+  showToast(val ? '已标记入业绩' : '已改为未入业绩', 'success');
+}
+
+async function setPerfEntryToday(id) {
+  await setPerfEntry(id, perfToday());
+}
+
+async function setPerfDue(id, val) {
+  if (!currentUser) return;
+  const { error } = await sb.from('perf_entries').update({ due_date: val || null, due_date_manual: true }).eq('id', id).eq('user_id', currentUser.id);
+  if (error) { console.error(error); showToast('保存失败', 'error'); return; }
+  await loadPerf();
+  showToast('应入日期已更新', 'success');
+}
+
+async function deletePerfEntry(id) {
+  if (!currentUser) return;
+  if (!confirm('确定删除这条业绩记录？')) return;
+  const { error } = await sb.from('perf_entries').delete().eq('id', id).eq('user_id', currentUser.id);
+  if (error) { console.error(error); showToast('删除失败', 'error'); return; }
+  await loadPerf();
+  showToast('已删除', 'info');
+}
+
+function toggleBreachForm(btn) {
+  const group = btn.closest('.perf-group');
+  const form = group ? group.querySelector('.perf-breach-form') : null;
+  if (form) form.style.display = form.style.display === 'none' ? '' : 'none';
+}
+
+async function saveBreachEntry(btn) {
+  if (!currentUser) return;
+  const group = btn.closest('.perf-group');
+  if (!group) return;
+  const prop = group.getAttribute('data-prop') || '';
+  const kind = group.querySelector('.bf-kind').value;
+  const amt = Math.abs(parseAmount(group.querySelector('.bf-amount').value));
+  if (!amt) { showToast('请输入金额', 'warning'); return; }
+  const amount = kind === 'breach_neg' ? -amt : amt;
+  const due = group.querySelector('.bf-due').value || null;
+  const entry = group.querySelector('.bf-entry').value || null;
+  const note = group.querySelector('.bf-note').value.trim();
+  const { error } = await sb.from('perf_entries').insert({
+    user_id: currentUser.id, property_id: prop, kind, amount,
+    due_date: due, entry_date: entry, note, due_date_manual: true
+  });
+  if (error) { console.error(error); showToast('保存失败', 'error'); return; }
+  await loadPerf();
+  showToast(kind === 'breach_neg' ? '已添加违约负业绩' : '已添加违约业绩', 'success');
 }
 
 // ========== LOCK TOGGLE ==========
