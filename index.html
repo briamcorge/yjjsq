@@ -980,6 +980,13 @@ body::before {
 .perf-group-arrow { display: inline-block; width: 12px; color: var(--text-muted); font-size: 10px; }
 .perf-group-stats { font-size: 11px; color: var(--text-muted); }
 .perf-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--border); font-size: 12px; }
+.perf-item.st-entered { border-left: 3px solid var(--success); background: #F6FEF9; padding: 8px 6px 8px 7px; border-radius: 6px; }
+.perf-item.st-pending { border-left: 3px solid #F59E0B; background: #FFFBEB; padding: 8px 6px 8px 7px; border-radius: 6px; }
+.perf-item.st-overdue { border-left: 3px solid var(--danger); background: var(--danger-light); padding: 8px 6px 8px 7px; border-radius: 6px; }
+.perf-stat { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-left: 4px; }
+.perf-stat.entered { background: var(--success-light); color: #065F46; }
+.perf-stat.pending { background: #FEF3C7; color: #92400E; }
+.perf-stat.overdue { background: var(--danger-light); color: #B91C1C; }
 .perf-item-main { flex: 1; min-width: 0; }
 .perf-item-title { font-weight: 600; color: var(--text-primary); line-height: 1.5; }
 .perf-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; font-size: 11px; color: var(--text-secondary); }
@@ -987,6 +994,8 @@ body::before {
 .perf-amount { font-weight: 700; white-space: nowrap; font-size: 13px; }
 .perf-amount.pos { color: var(--success); }
 .perf-amount.neg { color: var(--danger); }
+.perf-amount.pending { color: #D97706; }
+.perf-amount.overdue { color: var(--danger); }
 .perf-badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
 .perf-badge.entered { background: var(--success-light); color: #065F46; }
 .perf-badge.pending { background: #FEF3C7; color: #92400E; }
@@ -1172,7 +1181,7 @@ button:disabled {
 
   <!-- Header -->
   <div class="header">
-    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.22</span></h1>
+    <h1>业绩计算器 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">v1.23</span></h1>
   </div>
 
   <!-- 业绩入账提醒横幅 -->
@@ -3199,9 +3208,14 @@ function perfEntryLabel(e) {
   return '周期 ' + (e.period_start || '') + ' ~ ' + (e.period_end || '');
 }
 
-function perfAmountHtml(n) {
+function perfAmountHtml(n, status) {
   const v = Number(n) || 0;
-  return '<span class="perf-amount ' + (v < 0 ? 'neg' : 'pos') + '">' + (v > 0 ? '+' : '') + fmtAmount(v) + '</span>';
+  let cls = 'pos';
+  if (v < 0) cls = 'neg';
+  else if (status === 'entered') cls = 'pos';
+  else if (status === 'overdue') cls = 'overdue';
+  else cls = 'pending';
+  return '<span class="perf-amount ' + cls + '">' + (v > 0 ? '+' : '') + fmtAmount(v) + '</span>';
 }
 
 function searchPerf() {
@@ -3307,19 +3321,28 @@ function renderPerf() {
       if (ad !== bd) return ad.localeCompare(bd);
       return (a.id || 0) - (b.id || 0);
     });
-    let totalEntered = 0, totalPending = 0, nOverdue = 0;
+    let totalEntered = 0, totalPending = 0, nOverdue = 0, nPending = 0, nextPendingDue = '';
     rows.forEach(e => {
       const st = perfStatus(e);
       if (st === 'entered') totalEntered += Number(e.amount) || 0;
-      else totalPending += Number(e.amount) || 0;
+      else {
+        totalPending += Number(e.amount) || 0;
+        nPending++;
+        if (e.due_date && (!nextPendingDue || e.due_date < nextPendingDue)) nextPendingDue = e.due_date;
+      }
       if (st === 'overdue') nOverdue++;
     });
-    const isOpen = perfExpanded.has(key);
-    const pendingRows = rows.filter(e => !e.entry_date).length;
+    // 筛选/搜索时自动展开命中结果，平时默认收起、点房源编号才展开
+    const autoOpen = perfFilter !== 'all' || !!kw;
+    const isOpen = autoOpen || perfExpanded.has(key);
+    const headClick = autoOpen ? '' : ' onclick="togglePerfGroup(this)"';
+    let statsHtml = '<span class="perf-stat entered">已入 ' + fmtAmount(totalEntered) + '</span>';
+    if (nPending) statsHtml += '<span class="perf-stat pending">未入 ' + fmtAmount(totalPending) + ' · ' + nPending + ' 笔' + (nextPendingDue ? ' · 最近应入 ' + nextPendingDue : '') + '</span>';
+    if (nOverdue) statsHtml += '<span class="perf-stat overdue">逾期 ' + nOverdue + ' 笔</span>';
     html += '<div class="perf-group" data-prop="' + escHtml(key) + '">' +
-      '<div class="perf-group-head" onclick="togglePerfGroup(this)">' +
-        '<span class="perf-group-title"><span class="perf-group-arrow">' + (isOpen ? '▼' : '▶') + '</span>' + escHtml(key || '未填台账号') + ' <span style="font-weight:400;font-size:11px;color:var(--text-muted);">共 ' + rows.length + ' 笔' + (pendingRows ? ' · 未入 ' + pendingRows + ' 笔' : '') + '</span></span>' +
-        '<span class="perf-group-stats">已入 ' + fmtAmount(totalEntered) + ' ｜ 未入 ' + fmtAmount(totalPending) + (nOverdue ? ' ｜ <span style="color:var(--danger);font-weight:600;">应入未入 ' + nOverdue + '</span>' : '') + '</span>' +
+      '<div class="perf-group-head"' + headClick + ' style="cursor:' + (autoOpen ? 'default' : 'pointer') + ';">' +
+        '<span class="perf-group-title"><span class="perf-group-arrow">' + (isOpen ? '▼' : '▶') + '</span>' + escHtml(key || '未填台账号') + ' <span style="font-weight:400;font-size:11px;color:var(--text-muted);">共 ' + rows.length + ' 笔</span></span>' +
+        '<span class="perf-group-stats">' + statsHtml + '</span>' +
       '</div>';
     if (!isOpen) { html += '</div>'; return; }
     rows.forEach(e => {
@@ -3329,7 +3352,8 @@ function renderPerf() {
       else if (st === 'overdue') badge = '<span class="perf-badge overdue">应入未入 ' + perfDaysBetween(today, e.due_date) + ' 天</span>';
       else badge = '<span class="perf-badge pending">未入</span>';
       const title = escHtml(perfEntryLabel(e)) + (e.note ? ' <span style="font-weight:400;color:var(--text-muted);">· ' + escHtml(e.note) + '</span>' : '');
-      html += '<div class="perf-item">' +
+      const rowCls = st === 'entered' ? 'st-entered' : (st === 'overdue' ? 'st-overdue' : 'st-pending');
+      html += '<div class="perf-item ' + rowCls + '">' +
         '<div class="perf-item-main">' +
           '<div class="perf-item-title">' + title + ' ' + badge + '</div>' +
           '<div class="perf-item-meta">' +
@@ -3339,7 +3363,7 @@ function renderPerf() {
               : '<span>入业绩</span><input type="date" class="perf-date" value="" onchange="setPerfEntry(' + e.id + ', this.value)" title="选择入业绩日期"><button class="perf-act-btn" onclick="setPerfEntryToday(' + e.id + ')">今天入</button>') +
           '</div>' +
         '</div>' +
-        perfAmountHtml(e.amount) +
+        perfAmountHtml(e.amount, st) +
         '<button class="perf-del" onclick="deletePerfEntry(' + e.id + ')" title="删除">×</button>' +
       '</div>';
     });
